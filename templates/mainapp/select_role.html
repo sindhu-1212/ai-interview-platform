@@ -1,0 +1,67 @@
+{% extends 'mainapp/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-8 text-center">
+        <h2 class="fw-bold mb-4 text-primary"><i class="fas fa-bullseye me-2"></i>Select Your Role</h2>
+        <p class="lead text-muted mb-5">Based on your resume, we suggest these roles for your mock interview. You can also pick from other available categories.</p>
+        
+        <form method="POST" action="{% url 'select_role' %}" id="roleForm">
+            {% csrf_token %}
+            <input type="hidden" name="role" id="selectedRoleInput" value="">
+            
+            <h4 class="text-start fw-bold mb-3">Suggested Roles</h4>
+            <div class="row g-3 mb-5">
+                {% for role in suggested_roles %}
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm border text-start role-card" data-role="{{ role }}" style="cursor: pointer; transition: all 0.3s;">
+                        <div class="card-body p-4">
+                            <i class="fas fa-star text-warning mb-2 fa-2x"></i>
+                            <h5 class="fw-bold m-0">{{ role }}</h5>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <h4 class="text-start fw-bold mb-3">Other Roles</h4>
+            <div class="row g-3 mb-5">
+                {% for role in all_roles %}
+                    {% if role not in suggested_roles %}
+                    <div class="col-md-3">
+                        <div class="card h-100 shadow-sm border text-start role-card" data-role="{{ role }}" style="cursor: pointer; transition: all 0.3s;">
+                            <div class="card-body p-3">
+                                <h6 class="fw-bold m-0 text-muted">{{ role }}</h6>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            
+            <button type="submit" id="submitBtn" class="btn btn-primary btn-lg rounded-pill px-5 shadow" disabled>Continue to System Check <i class="fas fa-arrow-right ms-2"></i></button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.role-card');
+        const input = document.getElementById('selectedRoleInput');
+        const btn = document.getElementById('submitBtn');
+        
+        cards.forEach(card => {
+            card.addEventListener('click', function() {
+                // Remove active class from all
+                cards.forEach(c => c.classList.remove('border-primary', 'shadow-lg', 'bg-light'));
+                // Add active to current
+                this.classList.add('border-primary', 'shadow-lg', 'bg-light');
+                this.style.borderWidth = '2px';
+                
+                input.value = this.dataset.role;
+                btn.disabled = false;
+            });
+        });
+    });
+</script>
+{% endblock %}

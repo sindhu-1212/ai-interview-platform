@@ -1,0 +1,188 @@
+{% extends 'mainapp/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row mt-4">
+    <div class="col-md-8 mx-auto text-center">
+        <!-- Progress Bar -->
+         <div class="mb-4 text-start">
+            <div class="d-flex justify-content-between mb-1">
+                <span class="fw-bold text-muted small">Progress</span>
+                <span class="fw-bold text-info small">Question {{ current_num }} of {{ total_num }}</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+                <div class="progress-bar bg-info" role="progressbar" style="width: {{ progress_pct }}%"></div>
+            </div>
+        </div>
+
+        <h3 class="fw-bold text-info mb-1"><i class="fas fa-user-tie me-2"></i>HR Interview (Voice Response)</h3>
+        <p class="text-muted small mb-4">Question {{ current_num }} / {{ total_num }}</p>
+        
+        <div class="card shadow border-0 rounded-4 mb-4 py-4 px-3 bg-light">
+            <!-- AI Avatar Container -->
+             <div class="d-flex justify-content-center mb-4">
+                <div class="avatar-container position-relative">
+                    <!-- Base face placeholder (circle) -->
+                    <div class="avatar-face rounded-circle bg-primary bg-opacity-10 border border-primary border-2 d-flex align-items-center justify-content-center overflow-hidden" style="width: 120px; height: 120px; transition: all 0.2s;">
+                         <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Interviewer&backgroundColor=transparent" alt="AI Interviewer" class="img-fluid" style="width: 80%;" id="avatar-img">
+                    </div>
+                    <!-- Audio Wave Animation Placeholder (CSS driven below) -->
+                    <div id="voice-waves" class="voice-waves position-absolute start-50 translate-middle-x d-none" style="bottom: -20px;">
+                        <span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="wave"></span><span class="wave"></span>
+                    </div>
+                </div>
+            </div>
+            
+            <h4 class="fw-bold mb-4 px-md-5" id="ai-question">"{{ question.question_text }}"</h4>
+            
+            <!-- Controls for TTS playback -->
+            <button id="play-question-btn" class="btn btn-outline-info rounded-pill px-4 mb-4 btn-sm">
+                <i class="fas fa-volume-up me-2"></i>Play Question Again
+            </button>
+            <hr class="w-50 mx-auto text-muted">
+            
+            <p class="text-muted fw-bold mt-3 mb-4">Your Answer</p>
+            <div class="d-flex justify-content-center gap-3 mb-4">
+                <button id="start-record" type="button" class="btn btn-danger rounded-circle shadow-sm" style="width: 70px; height: 70px;">
+                    <i class="fas fa-microphone fa-xl"></i>
+                </button>
+                <button id="stop-record" type="button" class="btn btn-secondary rounded-circle shadow-sm" style="width: 70px; height: 70px; display: none;">
+                    <i class="fas fa-stop fa-xl"></i>
+                </button>
+            </div>
+            
+            <p id="recording-status" class="text-muted fw-bold small">Click the microphone to start answering</p>
+            
+            <form action="" method="POST" id="hrForm">
+            {% csrf_token %}
+            <input type="hidden" name="question_id" value="{{ question.id }}">
+            <textarea id="voice-result" name="hr_answer" class="form-control rounded-4 p-4 mb-4 shadow-sm border-0" rows="6" placeholder="Your transcribed answer will appear here. Speak clearly into the microphone." readonly>{% if existing_answer %}{{ existing_answer.answer_text }}{% endif %}</textarea>
+            
+            <div class="d-flex justify-content-between mt-3">
+                <button type="submit" name="action" value="prev" class="btn btn-outline-secondary rounded-pill px-4"
+                        {% if current_num == 1 %}disabled{% endif %}>
+                    <i class="fas fa-arrow-left me-2"></i>Previous
+                </button>
+                <div>
+                    <button type="submit" name="action" value="skip" class="btn btn-warning rounded-pill px-4 me-2">
+                        Skip
+                    </button>
+                    <button type="submit" name="action" value="next" class="btn btn-primary rounded-pill px-4">
+                        {% if current_num == total_num %}Finish Interview & See Results <i class="fas fa-flag-checkered ms-2"></i>{% else %}Submit Answer & Next <i class="fas fa-arrow-right ms-2"></i>{% endif %}
+                    </button>
+                </div>
+            </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/voice.js' %}"></script>
+<!-- AI Voice & Avatar Script -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const questionText = document.getElementById('ai-question').innerText.replace(/"/g, '');
+        const playBtn = document.getElementById('play-question-btn');
+        const startRecordBtn = document.getElementById('start-record');
+        const avatarFace = document.querySelector('.avatar-face');
+        const voiceWaves = document.getElementById('voice-waves');
+        
+        // Simple synthetic TTS
+        let synth = window.speechSynthesis;
+        let utterance = new SpeechSynthesisUtterance(questionText);
+        
+        // Settings for professional AI voice feel
+        utterance.rate = 0.95;
+        utterance.pitch = 1.0;
+        
+        // Avatar Sync Events
+        utterance.onstart = function() {
+            avatarFace.classList.add('avatar-speaking');
+            voiceWaves.classList.remove('d-none');
+        };
+        
+        utterance.onend = function() {
+            avatarFace.classList.remove('avatar-speaking');
+            voiceWaves.classList.add('d-none');
+        };
+        
+        // Optional: onboundary to jitter the face slightly
+        utterance.onboundary = function(event) {
+            if(event.name === 'word') {
+                 avatarFace.style.transform = `scale(${1 + (Math.random() * 0.05)})`;
+                 setTimeout(() => { avatarFace.style.transform = 'scale(1)'; }, 100);
+            }
+        };
+        
+        // Try to pick a natural sounding voice (e.g. Google UK Female/Male)
+        function setVoice() {
+            let voices = synth.getVoices();
+            let preferredVoice = voices.find(v => v.name.includes("Google") || v.name.includes("Natural"));
+            if(preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+        }
+        
+        // Setup voices
+        if(synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = setVoice;
+        } else {
+            setVoice();
+        }
+        
+        function speak() {
+            if(synth.speaking) {
+                synth.cancel();
+            }
+            synth.speak(utterance);
+        }
+
+        // Auto-speak question on page load with slight delay
+        setTimeout(speak, 800);
+
+        // Replay button
+        playBtn.addEventListener('click', speak);
+        
+        // Stop TTS when user starts recording
+        startRecordBtn.addEventListener('click', function() {
+            if(synth.speaking) synth.cancel();
+            avatarFace.classList.remove('avatar-speaking');
+            voiceWaves.classList.add('d-none');
+        });
+    });
+</script>
+
+<style>
+/* Avatar Animations */
+.avatar-speaking {
+    box-shadow: 0 0 15px 5px rgba(13, 110, 253, 0.4);
+    border-color: #0d6efd !important;
+}
+
+.voice-waves {
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 15px;
+}
+
+.wave {
+    width: 4px;
+    background-color: #0d6efd;
+    border-radius: 2px;
+    animation: wave-animation 1s ease-in-out infinite;
+}
+
+.wave:nth-child(2) { animation-delay: 0.1s; }
+.wave:nth-child(3) { animation-delay: 0.2s; }
+.wave:nth-child(4) { animation-delay: 0.3s; }
+.wave:nth-child(5) { animation-delay: 0.4s; }
+
+@keyframes wave-animation {
+    0%, 100% { height: 4px; }
+    50% { height: 15px; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends 'mainapp/base.html' %}
+
+{% block content %}
+<div class="row mt-4">
+    <div class="col-md-8 mx-auto">
+        
+        <!-- Progress Bar -->
+        <div class="mb-4">
+            <div class="d-flex justify-content-between mb-1">
+                <span class="fw-bold text-muted small">Progress</span>
+                <span class="fw-bold text-primary small">Question {{ current_num }} of {{ total_num }}</span>
+            </div>
+            <div class="progress" style="height: 10px;">
+                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ progress_pct }}%"></div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold text-primary mb-1"><i class="fas fa-brain me-2"></i>Aptitude Round</h3>
+                <span class="text-muted small">Question {{ current_num }} / {{ total_num }}</span>
+            </div>
+            <div class="bg-light px-4 py-2 rounded-pill shadow-sm border text-danger fw-bold">
+                <i class="fas fa-stopwatch me-2"></i><span id="timer">01:00</span>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-8">
+                <form action="" method="POST" id="aptitudeForm">
+                {% csrf_token %}
+                <input type="hidden" name="question_id" value="{{ question.id }}">
+                
+                <div class="card shadow-sm border-0 rounded-4 mb-4">
+                    <div class="card-body p-4">
+                        {% if question.topic %}
+                        <p class="text-uppercase text-muted fw-bold small mb-2">Topic: {{ question.topic }}</p>
+                        {% endif %}
+                        <h5 class="fw-bold mb-4">{{ current_num }}. {{ question.question_text }}</h5>
+                        
+                        <div class="list-group list-group-flush">
+                            {% if question.option_a %}
+                            <label class="list-group-item rounded-3 mb-2 border">
+                                <input class="form-check-input me-2" type="radio" name="aptitude_answer" value="A"
+                                       {% if existing_answer and existing_answer.answer_text == 'A' %}checked{% endif %}>
+                                {{ question.option_a }}
+                            </label>
+                            {% endif %}
+                            
+                            {% if question.option_b %}
+                            <label class="list-group-item rounded-3 mb-2 border">
+                                <input class="form-check-input me-2" type="radio" name="aptitude_answer" value="B"
+                                       {% if existing_answer and existing_answer.answer_text == 'B' %}checked{% endif %}>
+                                {{ question.option_b }}
+                            </label>
+                            {% endif %}
+                            
+                            {% if question.option_c %}
+                            <label class="list-group-item rounded-3 mb-2 border">
+                                <input class="form-check-input me-2" type="radio" name="aptitude_answer" value="C"
+                                       {% if existing_answer and existing_answer.answer_text == 'C' %}checked{% endif %}>
+                                {{ question.option_c }}
+                            </label>
+                            {% endif %}
+                            
+                            {% if question.option_d %}
+                            <label class="list-group-item rounded-3 mb-2 border">
+                                <input class="form-check-input me-2" type="radio" name="aptitude_answer" value="D"
+                                       {% if existing_answer and existing_answer.answer_text == 'D' %}checked{% endif %}>
+                                {{ question.option_d }}
+                            </label>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between">
+                    <button type="submit" name="action" value="prev" class="btn btn-outline-secondary rounded-pill px-4"
+                            {% if current_num == 1 %}disabled{% endif %}>
+                        <i class="fas fa-arrow-left me-2"></i>Previous
+                    </button>
+                    <div>
+                        <button type="submit" name="action" value="skip" class="btn btn-warning rounded-pill px-4 me-2">
+                            Skip
+                        </button>
+                        <button type="submit" name="action" value="next" class="btn btn-primary rounded-pill px-4">
+                            {% if current_num == total_num %}Finish Aptitude Round{% else %}Next Question <i class="fas fa-arrow-right ms-2"></i>{% endif %}
+                        </button>
+                    </div>
+                </div>
+                </form>
+            </div>
+            
+            <!-- Question status sidebar -->
+            <div class="col-md-4 mt-4 mt-md-0">
+                <div class="card shadow-sm border-0 rounded-4">
+                    <div class="card-body p-3">
+                        <h6 class="fw-bold mb-3">Question Status</h6>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for qs in question_status_list %}
+                                <a href="?q={{ qs.num|add:'-1' }}" class="text-decoration-none">
+                                    <span class="badge rounded-pill px-3 py-2
+                                        {% if qs.status == 'answered' %} bg-success text-white
+                                        {% elif qs.status == 'skipped' %} bg-warning text-dark
+                                        {% else %} bg-light text-muted
+                                        {% endif %}
+                                        {% if qs.is_current %} border border-2 border-primary{% endif %}">
+                                        {{ qs.num }}
+                                    </span>
+                                </a>
+                            {% endfor %}
+                        </div>
+                        <div class="mt-3 small text-muted">
+                            <span class="badge bg-success me-1">&nbsp;</span> Answered
+                            <span class="badge bg-warning text-dark ms-3 me-1">&nbsp;</span> Skipped
+                            <span class="badge bg-light text-muted ms-3 me-1">&nbsp;</span> Not visited
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1-minute Timer per question
+    let time = 60;
+    const form = document.getElementById('aptitudeForm');
+    const radios = document.querySelectorAll('input[type=radio]');
+    
+    setInterval(() => {
+        let min = Math.floor(time / 60);
+        let sec = time % 60;
+        document.getElementById('timer').innerText = `${min < 10 ? '0':''}${min}:${sec < 10 ? '0':''}${sec}`;
+        
+        if(time > 0) {
+            time--;
+        } else {
+            // Auto submit when time runs out
+            // Select random or just submit empty
+            let answered = false;
+            radios.forEach(r => { if(r.checked) answered = true; });
+            
+            if(!answered && radios.length > 0) {
+                // Remove required attribute so it can submit empty
+                radios.forEach(r => r.removeAttribute('required'));
+            }
+            form.submit();
+        }
+    }, 1000);
+</script>
+{% endblock %}

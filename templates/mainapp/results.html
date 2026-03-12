@@ -1,0 +1,272 @@
+{% extends 'mainapp/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row mt-4">
+    <div class="col-md-10 mx-auto">
+        <h2 class="fw-bold mb-4 text-center">Your Interview Results</h2>
+        
+        {% if result %}
+        <div class="row g-4 mb-5">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white text-center shadow border-0 rounded-4 hover-card">
+                    <div class="card-body p-4">
+                        <h6 class="text-uppercase fw-bold mb-3 text-white-50">Total Score</h6>
+                        <h2 class="display-4 fw-bold mb-0">{{ result.total_score }}<span class="fs-5 text-white-50">/10</span></h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-white text-center shadow-sm border-0 rounded-4 hover-card">
+                    <div class="card-body p-4">
+                        <h6 class="text-uppercase fw-bold mb-3 text-muted">Aptitude</h6>
+                        <h3 class="fw-bold text-dark mb-0"><i class="fas fa-brain text-warning me-2"></i>{{ result.aptitude_score }}/10</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-white text-center shadow-sm border-0 rounded-4 hover-card">
+                    <div class="card-body p-4">
+                        <h6 class="text-uppercase fw-bold mb-3 text-muted">Technical</h6>
+                        <h3 class="fw-bold text-dark mb-0"><i class="fas fa-laptop-code text-success me-2"></i>{{ result.technical_score }}/10</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-white text-center shadow-sm border-0 rounded-4 hover-card">
+                    <div class="card-body p-4">
+                        <h6 class="text-uppercase fw-bold mb-3 text-muted">HR / Voice</h6>
+                        <h3 class="fw-bold text-dark mb-0"><i class="fas fa-user-tie text-info me-2"></i>{{ result.hr_score }}/10</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                <h5 class="fw-bold"><i class="fas fa-comment-dots text-primary me-2"></i>AI Feedback & Suggestions</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="bg-light p-4 rounded-4 text-dark border">
+                    {{ result.feedback|linebreaks }}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Aptitude round detailed stats -->
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                <h5 class="fw-bold mb-1"><i class="fas fa-brain text-warning me-2"></i>Aptitude Round Summary</h5>
+                <p class="text-muted small mb-0">Detailed accuracy for objective questions</p>
+            </div>
+            <div class="card-body p-4">
+                <div class="row text-center">
+                    <div class="col-md-3 mb-3 mb-md-0">
+                        <p class="text-muted mb-1 small text-uppercase">Total Questions</p>
+                        <h4 class="fw-bold mb-0">{{ aptitude_total_questions }}</h4>
+                    </div>
+                    <div class="col-md-3 mb-3 mb-md-0">
+                        <p class="text-muted mb-1 small text-uppercase">Correct</p>
+                        <h4 class="fw-bold text-success mb-0">
+                            {{ result.correct_answers }}
+                        </h4>
+                    </div>
+                    <div class="col-md-3 mb-3 mb-md-0">
+                        <p class="text-muted mb-1 small text-uppercase">Wrong</p>
+                        <h4 class="fw-bold text-danger mb-0">
+                            {{ result.wrong_answers }}
+                        </h4>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="text-muted mb-1 small text-uppercase">Skipped</p>
+                        <h4 class="fw-bold text-warning mb-0">
+                            {{ result.skipped_answers }}
+                        </h4>
+                    </div>
+                </div>
+                <hr class="my-4">
+                <div class="text-center">
+                    <p class="mb-1 fw-bold">Aptitude Score</p>
+                    <h3 class="fw-bold text-primary">
+                        {{ result.aptitude_score|floatformat:1 }} / 10
+                        <span class="ms-2 text-muted small">({{ aptitude_percentage }}%)</span>
+                    </h3>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Improvement comparison with previous attempt (if available) -->
+        {% if improvement %}
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                <h5 class="fw-bold mb-1"><i class="fas fa-chart-line text-success me-2"></i>Performance Comparison</h5>
+                <p class="text-muted small mb-0">Current vs previous attempt for {{ result.session.role }}</p>
+            </div>
+            <div class="card-body p-4">
+                <div class="row text-center mb-3">
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <p class="text-muted mb-1 small text-uppercase">Previous Total</p>
+                        <h4 class="fw-bold mb-0">{{ improvement.prev_total }}/10</h4>
+                    </div>
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <p class="text-muted mb-1 small text-uppercase">Current Total</p>
+                        <h4 class="fw-bold mb-0">{{ result.total_score }}/10</h4>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="text-muted mb-1 small text-uppercase">Change</p>
+                        <h4 class="fw-bold mb-0 {% if improvement.total >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {% if improvement.total >= 0 %}+{% endif %}{{ improvement.total }} 
+                        </h4>
+                    </div>
+                </div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <p class="text-muted small mb-1">Aptitude</p>
+                        <p class="mb-0">
+                            Prev: {{ improvement.prev_aptitude }}/10 → Now: {{ result.aptitude_score }}/10
+                            <span class="{% if improvement.aptitude >= 0 %}text-success{% else %}text-danger{% endif %} fw-bold ms-1">
+                                ({% if improvement.aptitude >= 0 %}+{% endif %}{{ improvement.aptitude }})
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <p class="text-muted small mb-1">Technical</p>
+                        <p class="mb-0">
+                            Prev: {{ improvement.prev_technical }}/10 → Now: {{ result.technical_score }}/10
+                            <span class="{% if improvement.technical >= 0 %}text-success{% else %}text-danger{% endif %} fw-bold ms-1">
+                                ({% if improvement.technical >= 0 %}+{% endif %}{{ improvement.technical }})
+                            </span>
+                        </p>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="text-muted small mb-1">HR</p>
+                        <p class="mb-0">
+                            Prev: {{ improvement.prev_hr }}/10 → Now: {{ result.hr_score }}/10
+                            <span class="{% if improvement.hr >= 0 %}text-success{% else %}text-danger{% endif %} fw-bold ms-1">
+                                ({% if improvement.hr >= 0 %}+{% endif %}{{ improvement.hr }})
+                            </span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Show answers section -->
+        {% if all_answers %}
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="fas fa-eye text-primary me-2"></i>Review Answers</h5>
+                <button class="btn btn-outline-primary btn-sm rounded-pill px-3" id="toggle-answers-btn" type="button">
+                    Show Answers
+                </button>
+            </div>
+            <div class="card-body p-4" id="answers-container" style="display:none;">
+                {% for ans in all_answers %}
+                    <div class="mb-4">
+                        <p class="fw-bold mb-1">
+                            {% if ans.question.category == 'aptitude' %}Aptitude{% elif ans.question.category == 'technical' %}Technical{% else %}HR{% endif %}
+                            – Question {{ forloop.counter }}
+                        </p>
+                        <p class="mb-2">{{ ans.question.question_text }}</p>
+                        <p class="mb-1"><span class="fw-bold">Your Answer:</span>
+                            {% if ans.status == 'skipped' %}
+                                Skipped
+                            {% elif not ans.answer_text %}
+                                Not answered
+                            {% else %}
+                                {% if ans.question.category == 'aptitude' %}
+                                    {{ ans.answer_text }}
+                                {% else %}
+                                    {{ ans.answer_text }}
+                                {% endif %}
+                            {% endif %}
+                        </p>
+                        <p class="mb-0"><span class="fw-bold">Correct Answer:</span>
+                            {% if ans.question.category == 'aptitude' %}
+                                {% if ans.question.correct_option %}
+                                    {{ ans.question.correct_option }}
+                                {% else %}
+                                    N/A
+                                {% endif %}
+                            {% else %}
+                                N/A (subjective question)
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% if not forloop.last %}
+                    <hr>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Recent interview history -->
+        {% if history_results %}
+        <div class="card shadow-sm border-0 rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4">
+                <h5 class="fw-bold mb-1"><i class="fas fa-history text-secondary me-2"></i>Interview History</h5>
+                <p class="text-muted small mb-0">Recent attempts across all roles</p>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Role</th>
+                                <th class="text-center">Aptitude</th>
+                                <th class="text-center">Technical</th>
+                                <th class="text-center">HR</th>
+                                <th class="text-center">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for r in history_results %}
+                            <tr>
+                                <td>{{ r.date|date:"d-m-Y H:i" }}</td>
+                                <td>{{ r.session.role }}</td>
+                                <td class="text-center">{{ r.aptitude_score }}/10</td>
+                                <td class="text-center">{{ r.technical_score }}/10</td>
+                                <td class="text-center">{{ r.hr_score }}/10</td>
+                                <td class="text-center fw-bold">{{ r.total_score }}/10</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="text-center mt-5">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-primary btn-lg rounded-pill px-5 shadow-sm">Return to Dashboard</a>
+        </div>
+        {% else %}
+        <div class="text-center p-5 bg-white shadow-sm rounded-4">
+            <i class="fas fa-clipboard-check fa-4x text-muted mb-3"></i>
+            <h4 class="text-muted">No recent interview results found.</h4>
+            <a href="{% url 'dashboard' %}" class="btn btn-primary rounded-pill mt-3 px-4">Start an Interview</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function() {
+        const btn = document.getElementById('toggle-answers-btn');
+        const container = document.getElementById('answers-container');
+        if (btn && container) {
+            btn.addEventListener('click', function() {
+                const isHidden = container.style.display === 'none' || container.style.display === '';
+                container.style.display = isHidden ? 'block' : 'none';
+                btn.textContent = isHidden ? 'Hide Answers' : 'Show Answers';
+            });
+        }
+    })();
+</script>
+{% endblock %}

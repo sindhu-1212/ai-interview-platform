@@ -1,0 +1,117 @@
+{% extends 'mainapp/base.html' %}
+{% load static %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold"><i class="fas fa-home me-2 text-primary"></i>Dashboard</h2>
+    <span class="badge bg-primary fs-6 py-2 px-3 rounded-pill">Welcome, {{ user.username }}</span>
+</div>
+
+<div class="row g-4">
+    <!-- Preset Cards -->
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 hover-card">
+            <div class="card-body p-4 text-center">
+                <i class="fas fa-code fa-3x text-primary mb-3"></i>
+                <h5 class="card-title fw-bold">Python Developer</h5>
+                <p class="card-text text-muted">Test your core Python, Django, and database skills.</p>
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <span class="text-secondary small"><i class="fas fa-clock me-1"></i>5-10 mins</span>
+                    <a href="{% url 'pre_interview_check' %}" class="btn btn-outline-primary rounded-pill px-4">Start</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 hover-card">
+            <div class="card-body p-4 text-center">
+                <i class="fas fa-laptop-code fa-3x text-success mb-3"></i>
+                <h5 class="card-title fw-bold">Full Stack Developer</h5>
+                <p class="card-text text-muted">Practice frontend and backend system design questions.</p>
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <span class="text-secondary small"><i class="fas fa-clock me-1"></i>10-15 mins</span>
+                    <a href="{% url 'pre_interview_check' %}" class="btn btn-outline-success rounded-pill px-4">Start</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 hover-card bg-light border border-primary text-primary" style="border-style: dashed !important; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#customInterviewModal">
+            <div class="card-body p-4 text-center d-flex flex-column justify-content-center">
+                <i class="fas fa-plus-circle fa-3x mb-3"></i>
+                <h5 class="card-title fw-bold">Create Custom Interview</h5>
+                <p class="card-text">Tailor an interview to your specific role and skills.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 hover-card bg-primary text-white text-center">
+            <div class="card-body p-4 d-flex flex-column justify-content-center">
+                <i class="fas fa-file-pdf fa-3x mb-3"></i>
+                <h5 class="card-title fw-bold">Resume Based Interview</h5>
+                <p class="card-text text-white-50">Upload your resume to extract skills and generate personalized questions.</p>
+                <a href="{% url 'resume_upload' %}" class="btn btn-light rounded-pill px-4 mt-3 text-primary fw-bold">Upload Resume</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if custom_interviews %}
+<h4 class="fw-bold mt-5 mb-3">Your Custom Interviews</h4>
+<div class="row g-4">
+    {% for ci in custom_interviews %}
+    <div class="col-md-4">
+        <div class="card h-100 shadow-sm border-0 hover-card">
+            <div class="card-body p-4">
+                <h5 class="card-title fw-bold text-dark">{{ ci.job_title }}</h5>
+                <p class="card-text text-muted small mb-2">{{ ci.job_description|truncatewords:15 }}</p>
+                <div class="mb-3">
+                    <span class="badge bg-secondary">Skills: {{ ci.technical_skills|truncatechars:20 }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="text-secondary small">{{ ci.created_at|date:"M d, Y" }}</span>
+                    <a href="{% url 'pre_interview_check' %}" class="btn btn-primary rounded-pill px-4 btn-sm">Start</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Create Custom Interview Modal -->
+<div class="modal fade" id="customInterviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title fw-bold"><i class="fas fa-magic me-2"></i>Create Custom Interview</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{% url 'create_custom_interview' %}">
+          {% csrf_token %}
+          <div class="modal-body p-4">
+            <div class="mb-3">
+                <label class="form-label fw-bold">Job Title</label>
+                <input type="text" name="job_title" class="form-control rounded-3" placeholder="e.g. React Developer" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Job Description</label>
+                <textarea name="job_description" class="form-control rounded-3" rows="3" placeholder="Add job description from company website" required></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Technical Skills</label>
+                <input type="text" name="technical_skills" class="form-control rounded-3" placeholder="e.g. Python, Django, React" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-bold">Soft Skills</label>
+                <input type="text" name="soft_skills" class="form-control rounded-3" placeholder="e.g. Communication, Leadership" required>
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary rounded-pill px-4">Create Interview</button>
+          </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'mainapp/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-6 border-0 shadow-lg rounded-4 p-5 bg-white">
+        <div class="text-center mb-4">
+            <i class="fas fa-file-upload fa-4x text-primary mb-3"></i>
+            <h3 class="fw-bold">Upload Your Resume</h3>
+            <p class="text-muted">We will extract your skills to generate personalized interview questions.</p>
+        </div>
+        
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-4">
+                <label for="resume" class="form-label fw-bold">Select Resume (PDF or DOCX)</label>
+                <input class="form-control form-control-lg" type="file" id="resume" name="resume" accept=".pdf,.docx" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary w-100 btn-lg rounded-pill shadow-sm"><i class="fas fa-upload me-2"></i>Upload and Extract Skills</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
